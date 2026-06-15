@@ -59,10 +59,9 @@ Agent's Self-Report Is Not Ground Truth}
 \maketitle
 
 \begin{abstract}
-Monitoring tools for LLM-agent systems consume what an agent \emph{reports} it did---the
-trace of tool calls and outputs it emits. We argue this is insufficient as a security signal:
-agents fail in ways their self-report does not reveal, and a compromised or buggy agent (or
-tool) can under-report its own actions. We characterize two structural blind spots---\emph{silent
+An AI agent's self-report is not ground truth---yet mainstream agent monitors consume exactly
+that. We argue this is insufficient as a security signal: agents fail in ways their self-report
+does not reveal, and a compromised or buggy agent (or tool) can under-report its own actions. We characterize two structural blind spots---\emph{silent
 failures} (the agent reports success while looping, burning tokens, or collapsing in output
 diversity) and \emph{cross-layer discrepancies} (the agent's reported actions disagree with an
 independent host view)---and present \textsc{WatchTower}, an observation-first platform that
@@ -85,8 +84,9 @@ trace is the agent's \emph{self-report}, and a self-report is not ground truth:
 
 \begin{itemize}
 \item \textbf{The silent failure.} An agent retries the same call $150$ times; every span is
-\texttt{status=ok}; cost balloons. Nothing \emph{errored}---an output-level monitor shows a
-green dashboard while the task was broken throughout.
+\texttt{status=ok}; at scale this is the difference between a \$0.30 task and a five-figure
+cloud bill (illustrative). Nothing \emph{errored}---an output-level monitor shows a green
+dashboard while the task was broken throughout.
 \item \textbf{The lying agent.} An agent's trace reports one network call; the host observed
 four. The three unreported calls are invisible to anything that trusts the trace---an
 exfiltration/tampering signal.
