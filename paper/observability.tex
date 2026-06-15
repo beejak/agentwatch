@@ -180,8 +180,7 @@ deterministic heuristic otherwise---so the pipeline and CI run with zero LLM dep
 
 \section{Evaluation}
 We use frozen, human-labeled corpora; a held-out split; baselines head-to-head; and bootstrap
-$95\%$ confidence intervals. Baselines: \textbf{B1} self-report (flags only an explicit error
-span---the faithful upper bound of any self-report-trusting monitor) and \textbf{B2} a naive
+$95\%$ confidence intervals. Baselines: \textbf{B1} self-report and \textbf{B2} a naive
 cost threshold. Baseline B1 is run \emph{empirically} on the same held-out corpus: it flags a
 trace iff the agent's own trace contains an explicit error span---the faithful upper bound of any
 monitor that consumes only the self-report. Its $0.00$ recall on both classes is therefore a
