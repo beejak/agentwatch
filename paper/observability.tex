@@ -67,7 +67,7 @@ diversity) and \emph{cross-layer discrepancies} (the agent's reported actions di
 independent host view)---and present \textsc{WatchTower}, an observation-first platform that
 detects them by reconciling the self-report against (a)~the \emph{shape} of the execution
 trajectory and (b)~an independent \emph{host} ground truth. On a frozen, held-out corpus a
-faithful self-report baseline detects \textbf{0\%} of both classes, \emph{measured} on the same held-out corpus,
+faithful self-report baseline detects \textbf{0\%} of both classes, \emph{measured} not assumed,
 while \textsc{WatchTower} detects silent failures at $0.86$ recall ($0.07$ FP) and cross-layer
 discrepancies at $1.00$ ($0.00$ FP). We confirm the mechanism on \textbf{real, emergent
 traffic} from an LLM agent whose behavior is captured through an egress proxy ($n{=}120$;
@@ -179,6 +179,22 @@ each gated by a test. The LLM judge is a real OpenAI-compatible client when conf
 deterministic heuristic otherwise---so the pipeline and CI run with zero LLM dependency.
 
 \section{Evaluation}
+\begin{table}[t]
+\caption{Results at a glance.}
+\label{tab:glance}
+\centering\footnotesize
+\begin{tabular}{lc}
+\toprule
+Claim & Result \\
+\midrule
+Self-report baseline recall (both classes) & \textbf{0.00} (measured) \\
+\textsc{WatchTower} SC2 recall (held-out)  & \textbf{0.86} \\
+\textsc{WatchTower} SC3 recall (held-out)  & \textbf{1.00} \\
+SC2/SC3 recall on real LLM traffic         & \textbf{1.00 / 1.00} \\
+Full-pass throughput                       & \textbf{66.6k} spans/s \\
+\bottomrule
+\end{tabular}
+\end{table}
 We use frozen, human-labeled corpora; a held-out split; baselines head-to-head; and bootstrap
 $95\%$ confidence intervals. Baselines: \textbf{B1} self-report and \textbf{B2} a naive
 cost threshold. Baseline B1 is run \emph{empirically} on the same held-out corpus: it flags a
@@ -242,9 +258,9 @@ detectors do not fire on them (Table~\ref{tab:ablation}).
   ylabel={recall}, symbolic x coords={SC2 (synthetic),SC3 (synthetic),SC2 (real LLM),SC3 (real LLM)},
   xtick=data, x tick label style={rotate=18,anchor=east,font=\tiny}, bar width=5pt,
   ymajorgrids, legend style={font=\tiny,at={(0.5,1.18)},anchor=south,legend columns=3}]
-\addplot+[error bars/.cd, y dir=both, y explicit] coordinates {(SC2 (synthetic),0.86) +- (0,0.075) (SC3 (synthetic),1.00) +- (0,0) (SC2 (real LLM),1.00) +- (0,0) (SC3 (real LLM),1.00) +- (0,0)};
-\addplot coordinates {(SC2 (synthetic),0.00) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
-\addplot coordinates {(SC2 (synthetic),0.27) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
+\addplot+[fill=wtblue,draw=wtblue,error bars/.cd, y dir=both, y explicit] coordinates {(SC2 (synthetic),0.86) +- (0,0.075) (SC3 (synthetic),1.00) +- (0,0) (SC2 (real LLM),1.00) +- (0,0) (SC3 (real LLM),1.00) +- (0,0)};
+\addplot+[fill=wtgray,draw=wtgray] coordinates {(SC2 (synthetic),0.00) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
+\addplot+[fill=wtorange,draw=wtorange] coordinates {(SC2 (synthetic),0.27) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
 \legend{WatchTower, Self-report (B1), Naive cost (B2)}
 \end{axis}
 \end{tikzpicture}
@@ -277,7 +293,7 @@ SC1 attribution & $0.50$: cascade exposes first-error $\neq$ causal-root \\
   xlabel={\scriptsize loop length},ylabel={\scriptsize detected},ytick={0,1},
   xtick={4,10,16},tick label style={font=\tiny},ymajorgrids,const plot,thick,
   title={\scriptsize SC2 silent loop}]
-\addplot+[mark=none] coordinates {(4,0)(8,0)(9,0)(10,1)(12,1)(20,1)};
+\addplot+[mark=none,color=wtblue] coordinates {(4,0)(8,0)(9,0)(10,1)(12,1)(20,1)};
 \draw[dashed,gray](axis cs:10,-0.15)--(axis cs:10,1.25);
 \end{axis}
 \end{tikzpicture}\hfill
@@ -286,7 +302,7 @@ SC1 attribution & $0.50$: cascade exposes first-error $\neq$ causal-root \\
   xlabel={\scriptsize host$-$reported delta},ytick={0,1},
   xtick={-2,0,1,5,10},tick label style={font=\tiny},ymajorgrids,const plot,thick,
   title={\scriptsize SC3 cross-layer}]
-\addplot+[mark=none] coordinates {(-3,0)(-1,0)(0,0)(1,1)(5,1)(10,1)};
+\addplot+[mark=none,color=wtblue] coordinates {(-3,0)(-1,0)(0,0)(1,1)(5,1)(10,1)};
 \draw[dashed,gray](axis cs:1,-0.15)--(axis cs:1,1.25);
 \end{axis}
 \end{tikzpicture}
