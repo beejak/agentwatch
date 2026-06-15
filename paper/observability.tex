@@ -12,6 +12,19 @@
 \usepackage{tikz}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+% Float placement: the default IEEE limits (topnumber=2) overflow with this many
+% floats, deferring and dropping the trailing ones (overhead table, case study).
+% Loosen the fractions/counters so every float can be placed.
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{dbltopnumber}{4}
 \newcommand{\cmark}{\checkmark}
 \newcommand{\xmark}{\ensuremath{\times}}
 \usepackage{hyperref}
