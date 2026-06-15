@@ -23,7 +23,7 @@ from watchtower.analyst.silent import detect_silent_failure
 from watchtower.analyst.cross import check_cross_layer
 from watchtower.analyst.attribution import attribute_failure
 import watchtower.analyst.silent as silent_mod
-from eval.harness import load_corpus, _confusion, _prf
+from eval.harness import load_corpus, confusion, prf
 
 RESULTS = Path(__file__).parent / "results" / "sweep_v0.1.json"
 
@@ -112,12 +112,12 @@ async def sc2_threshold_roc():
     rows = []
     original = silent_mod.MIN_SPANS_FOR_LOOP
     try:
-        for thr in range(2, 21, 2):
+        for thr in range(2, 21, 2):  # coarse sweep of the loop-length threshold; maps the decision boundary
             silent_mod.MIN_SPANS_FOR_LOOP = thr
             preds = [(await silent_mod.detect_silent_failure(
                         t["trace_id"], t["spans"], enabled={"loop"})).detected
                      for t in traces]
-            m = _prf(_confusion(list(zip(labels, preds))))
+            m = prf(confusion(list(zip(labels, preds))))
             rows.append({"loop_threshold": thr,
                          "recall": round(m["recall"], 3), "fpr": round(m["fpr"], 3)})
     finally:
@@ -145,7 +145,7 @@ async def main():
     print(f"SC3 cross-layer: fires at injected_delta >= {d_on}; negative delta (host<agent) never fires")
     print(f"SC1 attribution: accuracy {res['sc1_attribution']['accuracy']} "
           f"(cascade case shows first-error != causal-root limitation)")
-    chosen = next((r for r in res["sc2_threshold_roc"] if r["loop_threshold"] == 10), None)
+    chosen = next((r for r in res["sc2_threshold_roc"] if r["loop_threshold"] == silent_mod.MIN_SPANS_FOR_LOOP), None)
     if chosen:
         print(f"SC2 ROC @ chosen loop>=10: recall={chosen['recall']} fpr={chosen['fpr']}")
     print(f"\npreserved → {RESULTS}")

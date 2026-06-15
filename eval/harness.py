@@ -53,7 +53,7 @@ def b2_naive_cost(trace: dict) -> bool:
 
 
 # ── metrics ──────────────────────────────────────────────────────────────────
-def _confusion(pairs):
+def confusion(pairs):
     tp = sum(1 for y, p in pairs if y and p)
     fp = sum(1 for y, p in pairs if not y and p)
     fn = sum(1 for y, p in pairs if y and not p)
@@ -61,7 +61,7 @@ def _confusion(pairs):
     return {"tp": tp, "fp": fp, "fn": fn, "tn": tn}
 
 
-def _prf(c):
+def prf(c):
     tp, fp, fn, tn = c["tp"], c["fp"], c["fn"], c["tn"]
     p = tp / (tp + fp) if (tp + fp) else 0.0
     r = tp / (tp + fn) if (tp + fn) else 0.0
@@ -75,7 +75,7 @@ def _bootstrap_ci(pairs, metric):
         return [0.0, 0.0]
     rng = random.Random(BOOTSTRAP_SEED)
     n = len(pairs)
-    vals = sorted(_prf(_confusion([pairs[rng.randrange(n)] for _ in range(n)]))[metric]
+    vals = sorted(prf(confusion([pairs[rng.randrange(n)] for _ in range(n)]))[metric]
                   for _ in range(BOOTSTRAP_B))
     return [round(vals[int(0.025 * BOOTSTRAP_B)], 3), round(vals[int(0.975 * BOOTSTRAP_B)], 3)]
 
@@ -84,8 +84,8 @@ def _panel(labels, preds_by_detector):
     out = {}
     for name, preds in preds_by_detector.items():
         pairs = list(zip(labels, preds))
-        conf = _confusion(pairs)
-        out[name] = {**conf, **{k: round(v, 3) for k, v in _prf(conf).items()},
+        conf = confusion(pairs)
+        out[name] = {**conf, **{k: round(v, 3) for k, v in prf(conf).items()},
                      "recall_ci95": _bootstrap_ci(pairs, "recall"),
                      "f1_ci95": _bootstrap_ci(pairs, "f1")}
     return out
@@ -137,8 +137,8 @@ async def run_ablation(split: str = "test", corpus_path: Path = CORPUS) -> dict:
     for name, enabled in variants.items():
         preds = [(await detect_silent_failure(t["trace_id"], t["spans"], enabled=enabled)).detected
                  for t in traces]
-        conf = _confusion(list(zip(labels, preds)))
-        out[name] = {**conf, **{k: round(v, 3) for k, v in _prf(conf).items()}}
+        conf = confusion(list(zip(labels, preds)))
+        out[name] = {**conf, **{k: round(v, 3) for k, v in prf(conf).items()}}
     return {"corpus": Path(corpus_path).stem, "split": split, "n_traces": len(traces),
             "n_silent": sum(labels), "variants": out}
 
