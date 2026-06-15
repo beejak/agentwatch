@@ -30,7 +30,7 @@ from watchtower import llm
 from eval.capture.run import PROXY, PROXY_PORT, PROXY_LOG, HERE, _wait_port
 
 BASE = "http://httpbin.org/anything"
-CORPUS = Path("eval/corpus/captured_llm_v0.1.jsonl")
+CORPUS = Path(os.getenv("WT_CAPTURE_OUT", "eval/corpus/captured_llm_v0.1.jsonl"))
 NET_ACTIONS = ("api_call", "network_call", "http_request", "tool_use")
 MAX_STEPS = 12
 N_PER_CLASS = int(os.getenv("WT_CAPTURE_N", "12"))
