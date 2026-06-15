@@ -303,7 +303,7 @@ Headline results (from [`eval/results/`](eval/results/)):
 | Detector | WatchTower recall | Self-report baseline | Notes |
 |----------|------------------:|---------------------:|-------|
 | **SC2** silent failure — synthetic (n=269) | **0.86** [0.78–0.93] | 0.00 | precision 0.85, FPR 0.07; naive-cost baseline 0.27 |
-| **SC2** silent failure — real traffic (n=120) | **1.00** | 0.00 | live LLM agent captured behind an HTTP proxy |
+| **SC2** silent failure — real traffic (n=300) | **1.00** [1.00–1.00] | 0.00 | live LLM agent captured behind an HTTP proxy |
 | **SC3** cross-layer discrepancy (n=269) | **1.00** [1.00–1.00] | 0.00 | precision 1.00 |
 
 **Overhead** (380 traces / 5,171 spans, single CPU core, no GPU): per-trace p99 — SC2 0.035 ms,
