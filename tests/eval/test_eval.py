@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from eval.harness import load_corpus, run_eval
+from eval.harness import load_corpus, run_ablation, run_eval
 from watchtower.analyst.silent import detect_silent_failure
 
 CORPUS = Path("eval/corpus/traces_v0.1.jsonl")
@@ -88,9 +88,6 @@ async def test_ablation_unknown_key_raises():
     spans = [{"trace_id": "t", "action": "a", "status": "ok", "summary": "s", "cost": 0.0}]
     with pytest.raises(ValueError):
         await detect_silent_failure("t", spans, enabled={"looop"})
-
-
-from eval.harness import run_ablation
 
 
 @pytest.mark.asyncio

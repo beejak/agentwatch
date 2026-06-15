@@ -166,6 +166,7 @@ def main():
     if args.ablation:
         res = asyncio.run(run_ablation(args.split, Path(args.corpus)))
         out = Path(args.out) if args.out else RESULTS_DIR / "ablation_v0.1.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(res, indent=2))
         for name, e in res["variants"].items():
             print(f"  {name:<12} recall={e['recall']:.3f}  fpr={e['fpr']:.3f}")
