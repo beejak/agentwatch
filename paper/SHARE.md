@@ -23,7 +23,7 @@ So WatchTower takes the opposite stance — **observation-first forensics.** Don
 
 What that buys you, on held-out data with confidence intervals:
 
-- **Silent failures** — agent claims success, but the output is empty, wrong, or truncated: **0.86 recall** on synthetic traces (n=269) and **1.00** on a real-traffic corpus we captured by putting a live LLM agent behind an HTTP proxy (n=120). Self-report baseline on the same data: **0.00**.
+- **Silent failures** — agent claims success, but the output is empty, wrong, or truncated: **0.86 recall** on synthetic traces (n=269) and **1.00** on a real-traffic corpus we captured by putting a live LLM agent behind an HTTP proxy (n=300). Self-report baseline on the same data: **0.00**.
 - **Cross-layer discrepancies** — what the agent *logged* vs. what the system *actually did*: **1.00 recall**. Self-report: **0.00**.
 - **Cheap enough to run inline:** sub-millisecond per trace, ~66,000 spans/sec on a single CPU core, no GPU.
 
@@ -69,7 +69,7 @@ Evaluation — held-out splits, 2,000-sample bootstrap CIs; corpora + harness in
 
 **SC2 — silent-failure detection** (claims success; output empty / wrong / truncated)
 - Synthetic, n=269: recall **0.86** [0.78–0.93], precision 0.85, FPR 0.07
-- Real traffic, n=120 (live LLM agent captured behind an HTTP proxy): recall **1.00**, precision 1.00
+- Real traffic, n=300 (live LLM agent captured behind an HTTP proxy): recall **1.00** [1.00–1.00], precision 1.00
 - Baselines: self-report **0.00** recall; naive cost-threshold 0.27 recall
 
 **SC3 — cross-layer discrepancy** (agent's logged outcome vs. actual system effect)
@@ -109,7 +109,7 @@ github.com/beejak/agentwatch
 
 **3/** Silent-failure detection (claims success; output wrong/empty/truncated):
 • 0.86 recall on synthetic traces (n=269)
-• 1.00 on a real-traffic corpus — a live LLM agent behind a proxy (n=120)
+• 1.00 on a real-traffic corpus — a live LLM agent behind a proxy (n=300)
 • self-report baseline: 0.00 on both
 
 **4/** Cross-layer discrepancy (what the agent logged vs. what the system did): 1.00 recall. Self-report: 0.00. And it runs inline — sub-ms per trace, ~66k spans/sec, one CPU core, no GPU.
