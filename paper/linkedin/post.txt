@@ -1,0 +1,25 @@
+𝗬𝗼𝘂𝗿 𝗔𝗜 𝗮𝗴𝗲𝗻𝘁 𝘀𝗮𝘆𝘀 𝗶𝘁 𝗳𝗶𝗻𝗶𝘀𝗵𝗲𝗱 𝘁𝗵𝗲 𝘁𝗮𝘀𝗸. 𝗖𝗮𝗻 𝘆𝗼𝘂 𝗽𝗿𝗼𝘃𝗲 𝗶𝘁?
+
+That question is the whole reason I built WatchTower. In a multi-agent system, when an agent reports "done," that report is the suspect's own statement — and I measured exactly what it's worth.
+
+A baseline that trusts agents' self-reports caught 𝟬% of the silent failures in our corpus. Not "low" — zero. Which makes sense the moment you say it out loud: the agent that quietly failed is the same one writing the success message.
+
+So WatchTower takes the opposite stance — 𝗼𝗯𝘀𝗲𝗿𝘃𝗮𝘁𝗶𝗼𝗻-𝗳𝗶𝗿𝘀𝘁 𝗳𝗼𝗿𝗲𝗻𝘀𝗶𝗰𝘀. Don't ask the agent how it went. Reconstruct what actually happened from the layers underneath it — distributed spans, token-cost curves, tool-call topology, host events — and surface the discrepancies the agent can't see or won't admit.
+
+What that buys you, on held-out data with confidence intervals:
+
+→ 𝗦𝗶𝗹𝗲𝗻𝘁 𝗳𝗮𝗶𝗹𝘂𝗿𝗲𝘀 (agent claims success; output is empty, wrong, or looping): 𝟬.𝟴𝟲 recall on synthetic traces (n=269) and 𝟭.𝟬𝟬 on a real-traffic corpus I captured by putting a live LLM agent behind an HTTP proxy (n=300). Self-report baseline on the same data: 𝟬.𝟬𝟬.
+
+→ 𝗖𝗿𝗼𝘀𝘀-𝗹𝗮𝘆𝗲𝗿 𝗱𝗶𝘀𝗰𝗿𝗲𝗽𝗮𝗻𝗰𝗶𝗲𝘀 (what the agent logged vs. what the system actually did): 𝟭.𝟬𝟬 recall. Self-report: 𝟬.𝟬𝟬.
+
+→ 𝗖𝗵𝗲𝗮𝗽 𝗲𝗻𝗼𝘂𝗴𝗵 𝘁𝗼 𝗿𝘂𝗻 𝗶𝗻𝗹𝗶𝗻𝗲: sub-millisecond per trace, ~66,000 spans/sec on a single CPU core, no GPU.
+
+And I'm just as upfront about the edges, because the goal was to measure honestly, not to demo well: pinning the causal root of a deep failure cascade is still weak (~0.5 — it blames the first error it sees, not the true origin), and each detector has an operating envelope below which it deliberately stays quiet. The corpora, the baselines, and the blind spots are all in the repo and written into the paper.
+
+If you're running agents anywhere near production: how are you verifying what they report today?
+
+Paper + code + frozen data — link in the comments.
+
+— Rohit Jinsiwale
+
+#AIAgents #LLMObservability #AISafety #AIEngineering
