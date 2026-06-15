@@ -1,0 +1,111 @@
+% WatchTower LinkedIn carousel — 6 slides, 1080x1350 px (4:5 portrait).
+% Build: tectonic paper/linkedin/carousel.tex  -> carousel.pdf  (upload as a LinkedIn document post)
+\documentclass{article}
+\usepackage[paperwidth=1080bp,paperheight=1350bp,margin=0bp]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\definecolor{wtblue}{HTML}{1F4E79}
+\definecolor{wtorange}{HTML}{C55A11}
+\definecolor{wtgreen}{HTML}{2E7D32}
+\definecolor{wtred}{HTML}{C0392B}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{mute}{HTML}{6B7280}
+
+% one full-page slide: #1 background fill, #2 content (tikz, origin = page center)
+\newcommand{\slide}[2]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[#1] (current page.south west) rectangle (current page.north east);
+    \begin{scope}[shift={(current page.center)}]
+      #2
+    \end{scope}
+    \node[anchor=south,font=\fontsize{20}{24}\selectfont,text=mute]
+      at ($(current page.south)+(0,42bp)$) {WatchTower\ \ \textbf{\textbullet}\ \ github.com/beejak/agentwatch};
+  \end{tikzpicture}\clearpage}
+
+\begin{document}
+
+% ---- Slide 1: hook ----
+\slide{white}{
+  \node[text=ink,align=center,font=\fontsize{88}{96}\selectfont\bfseries] at (0,120bp)
+    {Your AI agent\\says it finished.};
+  \node[text=wtred,align=center,font=\fontsize{88}{96}\selectfont\bfseries] at (0,-70bp)
+    {Can you prove it?};
+  \node[text=mute,align=center,font=\fontsize{34}{40}\selectfont] at (0,-260bp)
+    {A forensic monitor for multi-agent AI systems\ \ $\rightarrow$};
+}
+
+% ---- Slide 2: the 0% ----
+\slide{white}{
+  \node[text=wtred,font=\fontsize{420}{420}\selectfont\bfseries] at (0,140bp) {0\%};
+  \node[text=ink,align=center,font=\fontsize{40}{52}\selectfont] at (0,-230bp)
+    {of silent failures caught by a monitor that\\trusts what agents report about themselves.};
+  \node[text=mute,align=center,font=\fontsize{30}{40}\selectfont] at (0,-380bp)
+    {The agent that failed is the one writing the success message.};
+}
+
+% ---- Slide 3: hero figure ----
+\slide{white}{
+  \node[text=ink,align=center,font=\fontsize{52}{60}\selectfont\bfseries] at (0,430bp)
+    {Same three traces. Two views.};
+  \node at (0,-20bp) {\includegraphics[width=940bp]{hero_figure.png}};
+  \node[text=mute,align=center,font=\fontsize{30}{40}\selectfont] at (0,-360bp)
+    {Left: the self-report dashboard. Right: what WatchTower reconstructs.};
+}
+
+% ---- Slide 4: how it works ----
+\slide{wtblue}{
+  \node[text=white,align=center,font=\fontsize{58}{66}\selectfont\bfseries] at (0,440bp)
+    {Observation-first forensics.};
+  \node[text=white,align=center,font=\fontsize{34}{46}\selectfont] at (0,300bp)
+    {Don't ask the agent. Reconstruct what\\actually happened from the layers underneath:};
+  \node[text=white,align=left,font=\fontsize{40}{64}\selectfont] at (0,40bp)
+    {$\bullet$\ \ distributed trace spans\\
+     $\bullet$\ \ token-cost curves\\
+     $\bullet$\ \ tool-call topology\\
+     $\bullet$\ \ host network events};
+  \node[text=wtorange,align=center,font=\fontsize{48}{56}\selectfont\bfseries] at (0,-330bp)
+    {Discrepancy = the signal.};
+}
+
+% ---- Slide 5: numbers ----
+\slide{white}{
+  \node[text=ink,align=center,font=\fontsize{52}{60}\selectfont\bfseries] at (0,470bp)
+    {Held-out, with confidence intervals};
+  % simple bar: WatchTower vs self-report
+  \fill[wtblue]  (-380bp,40bp) rectangle (-120bp,360bp);
+  \fill[mute]    (120bp,40bp)  rectangle (380bp,44bp);
+  \node[text=white,font=\fontsize{38}{38}\selectfont\bfseries] at (-250bp,200bp) {1.00};
+  \node[text=ink,font=\fontsize{30}{30}\selectfont] at (-250bp,5bp) {WatchTower};
+  \node[text=ink,font=\fontsize{38}{38}\selectfont\bfseries] at (250bp,90bp) {0.00};
+  \node[text=ink,font=\fontsize{30}{30}\selectfont] at (250bp,5bp) {self-report};
+  \node[text=ink,align=center,font=\fontsize{34}{46}\selectfont] at (0,-230bp)
+    {Silent failures: \textbf{0.86} synthetic / \textbf{1.00} real (n=300)\\
+     Cross-layer discrepancies: \textbf{1.00}\ \ \ Baseline: \textbf{0.00}};
+  \node[text=mute,align=center,font=\fontsize{28}{38}\selectfont] at (0,-380bp)
+    {Inline cost: sub-ms / trace, $\sim$66k spans/sec, 1 CPU core, no GPU.};
+}
+
+% ---- Slide 6: honest + CTA ----
+\slide{wtblue}{
+  \node[text=white,align=center,font=\fontsize{46}{56}\selectfont\bfseries] at (0,420bp)
+    {Honest about the edges.};
+  \node[text=white,align=center,font=\fontsize{32}{44}\selectfont] at (0,210bp)
+    {Causal-root attribution on deep cascades is\\still weak ($\sim$0.5). Each detector has an\\envelope below which it stays quiet.\\It's all in the paper.};
+  \node[text=white,align=center,font=\fontsize{40}{50}\selectfont\bfseries] at (0,-120bp)
+    {Paper + code + frozen data:};
+  \node[text=wtorange,align=center,font=\fontsize{40}{50}\selectfont\bfseries] at (0,-210bp)
+    {github.com/beejak/agentwatch};
+  \node[text=white,align=center,font=\fontsize{30}{40}\selectfont] at (0,-360bp)
+    {--- Rohit Jinsiwale};
+}
+
+\end{document}
