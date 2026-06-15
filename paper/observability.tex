@@ -12,6 +12,9 @@
 \usepackage{tikz}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\definecolor{wtblue}{HTML}{1F4E79}
+\definecolor{wtorange}{HTML}{C55A11}
+\definecolor{wtgray}{HTML}{7F7F7F}
 % Float placement: the default IEEE limits (topnumber=2) overflow with this many
 % floats, deferring and dropping the trailing ones (overhead table, case study).
 % Loosen the fractions/counters so every float can be placed.
@@ -200,10 +203,27 @@ Naive cost (B2)     & 0.27 & 0.07 & --- & --- \\
 \end{tabular}
 \end{table}
 
+\begin{table}[t]
+\caption{SC2 detector ablation (held-out): recall/FPR with each sub-detector removed.}
+\label{tab:ablation}
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Variant & SC2 recall & SC2 FPR \\
+\midrule
+\textbf{Full (loop+cost+entropy)} & \textbf{0.86} & 0.07 \\
+$-$ loop    & 0.57 & 0.07 \\
+$-$ cost    & 0.59 & 0.00 \\
+$-$ entropy & 0.57 & 0.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \noindent\textbf{H3 (the spine).} The self-report baseline has \textbf{0 recall} on both
 classes---it never sees the signal (Fig.~\ref{fig:recall}). \textsc{WatchTower} also beats naive
 cost (loops/entropy catch what pure cost misses; pure cost false-positives on
 expensive-but-correct work).
+No single detector carries the result (Table~\ref{tab:ablation}): removing any one of loop, cost, or entropy drops SC2 recall from $0.86$ to $\sim0.57$--$0.59$, confirming the three detectors are complementary.
 
 \begin{figure}[t]
 \centering
@@ -265,6 +285,27 @@ SC1 attribution & $0.50$: cascade exposes first-error $\neq$ causal-root \\
 (shorter loops are honest misses); SC3 fires at host$-$reported delta $\geq 1$ and never on
 negative delta (telemetry sampling). Token-burn fires at cost $\geq\$0.12$.}
 \label{fig:env}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\columnwidth,height=4cm,xlabel={\scriptsize false-positive rate},
+  ylabel={\scriptsize recall},xmin=-0.01,xmax=0.13,ymin=0,ymax=0.45,
+  tick label style={font=\tiny},ymajorgrids,
+  legend style={font=\tiny,at={(0.98,0.04)},anchor=south east}]
+\addplot+[mark=*,thick,color=wtblue] coordinates {
+  (0.0,0.035) (0.0,0.094) (0.0,0.141) (0.0,0.200) (0.0,0.247) (0.0,0.294)
+  (0.054,0.329) (0.071,0.376) (0.098,0.376) };
+\addplot+[only marks,mark=square*,mark size=3pt,color=wtorange] coordinates {(0.0,0.294)};
+\legend{SC2 loop sweep, chosen (loop$\geq$10)}
+\end{axis}
+\end{tikzpicture}
+\caption{SC2 loop-detector recall/FPR across the loop-length threshold on the held-out
+corpus (the loop detector alone caps near $0.38$; it is one of three SC2 detectors,
+cf.\ Table~\ref{tab:ablation}). The chosen operating point (loop$\geq 10$) sits at the top
+of the zero-FP regime, on a smooth stretch---the threshold is not hand-fit.}
+\label{fig:roc}
 \end{figure}
 
 \begin{table}[t]
