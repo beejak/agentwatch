@@ -65,8 +65,26 @@ async def test_ablation_disables_loop_detector():
 
 
 @pytest.mark.asyncio
-async def test_ablation_default_enables_all():
+async def test_ablation_explicit_full_set_matches_default():
     spans = [{"trace_id": "t", "action": "model_inference", "status": "ok",
               "summary": "retry fetch(status=pending)", "cost": 0.00005} for _ in range(12)]
-    # default (enabled=None) == all detectors on
+    default = await detect_silent_failure("t", spans)
+    explicit = await detect_silent_failure("t", spans, enabled={"loop", "cost", "entropy"})
+    assert default.detected == explicit.detected is True
+
+
+@pytest.mark.asyncio
+async def test_ablation_disables_cost_detector():
+    # 5 distinct spans, no loop/entropy, total cost > $0.10, no errors → token_burn only
+    spans = [{"trace_id": "t", "action": f"act{i}", "status": "ok",
+              "summary": f"step {i}", "cost": 0.05} for i in range(5)]
     assert (await detect_silent_failure("t", spans)).detected is True
+    res = await detect_silent_failure("t", spans, enabled={"loop", "entropy"})
+    assert res.detected is False
+
+
+@pytest.mark.asyncio
+async def test_ablation_unknown_key_raises():
+    spans = [{"trace_id": "t", "action": "a", "status": "ok", "summary": "s", "cost": 0.0}]
+    with pytest.raises(ValueError):
+        await detect_silent_failure("t", spans, enabled={"looop"})

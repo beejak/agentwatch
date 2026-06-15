@@ -18,6 +18,7 @@ class SilentFailureResult(BaseModel):
 EXPECTED_COST_PER_SPAN = 0.000045  # $0.000045 per span (~100 in, 50 out @ $0.000003/token)
 RETRY_REPEAT_THRESHOLD = 3
 MIN_SPANS_FOR_LOOP = 10
+KNOWN_DETECTORS = {"loop", "cost", "entropy"}
 
 
 async def detect_silent_failure(trace_id: str, spans: list,
@@ -25,7 +26,8 @@ async def detect_silent_failure(trace_id: str, spans: list,
     """
     Detect silent failure patterns in a trace.
     Patterns: infinite_retry_loop, entropy_collapse, token_burn
-    enabled: set of detector names to run ({"loop","cost","entropy"}); None = all on.
+    enabled: subset of KNOWN_DETECTORS ({"loop","cost","entropy"}) to run; None = all on.
+             Unknown names raise ValueError.
     """
     if not spans:
         return SilentFailureResult(
@@ -36,7 +38,10 @@ async def detect_silent_failure(trace_id: str, spans: list,
             detected=False,
         )
 
-    on = {"loop", "cost", "entropy"} if enabled is None else set(enabled)
+    on = set(KNOWN_DETECTORS) if enabled is None else set(enabled)
+    unknown = on - KNOWN_DETECTORS
+    if unknown:
+        raise ValueError(f"unknown detector name(s): {sorted(unknown)}; valid: {sorted(KNOWN_DETECTORS)}")
 
     def _get(s, key, default=None):
         return s.get(key, default) if isinstance(s, dict) else getattr(s, key, default)
