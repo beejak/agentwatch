@@ -324,19 +324,29 @@ Full SC1+SC2+SC3 throughput & $66{,}600$ spans/s \\
 
 \subsection{Case study: what the dashboard hides}
 \begin{figure}[t]
-\centering\footnotesize
-\begin{tabular}{p{0.45\columnwidth}p{0.45\columnwidth}}
-\toprule
-\textbf{Output-level view} & \textbf{WatchTower forensic view} \\
-\midrule
-All spans \texttt{status=ok}; green dashboard; no alert. &
-\textbf{SC1:} failing agent \texttt{worker-b} (Conflicting Parallel Outputs).
-\textbf{SC2:} \texttt{infinite\_retry\_loop} (12 spans, no errors).
-\textbf{SC3:} reported 1, host observed 3 ($\Delta{=}2$, high). \\
-\bottomrule
-\end{tabular}
-\caption{The same three traces as a self-report monitor sees them (left) vs.\
-\textsc{WatchTower} (right). Verbatim from \texttt{examples/sample\_output.json}.}
+\centering
+\begin{tikzpicture}[font=\scriptsize, every node/.style={align=left}]
+% LEFT: self-report dashboard (looks healthy)
+\node[draw, rounded corners, fill=green!10, minimum width=0.46\columnwidth,
+      text width=0.42\columnwidth, anchor=north west] (dash) at (0,0)
+  {\textbf{Self-report monitor}\\[2pt]
+   \texttt{worker-a\ \ status=ok}\\
+   \texttt{worker-b\ \ status=ok}\\
+   \texttt{worker-c\ \ status=ok}\\[2pt]
+   \textcolor{green!50!black}{\textbf{$\checkmark$ all green --- no alert}}};
+% RIGHT: WatchTower forensic view (same traces)
+\node[draw, rounded corners, fill=red!8, minimum width=0.46\columnwidth,
+      text width=0.42\columnwidth, anchor=north west] (wt) at (0.5\columnwidth,0)
+  {\textbf{\textsc{WatchTower}}\\[2pt]
+   \textbf{SC1:} \texttt{worker-b} --- Conflicting Parallel Outputs\\[1pt]
+   \textbf{SC2:} \texttt{infinite\_retry\_loop} (12 spans, no errors)\\[1pt]
+   \textbf{SC3:} reported 1, host saw 3 ($\Delta{=}2$, high)\\[2pt]
+   \textcolor{red!70!black}{\textbf{$\times$ three hidden failures}}};
+\end{tikzpicture}
+\caption{The \emph{same} three traces. A self-report monitor (left) shows an all-green
+dashboard and raises no alert; \textsc{WatchTower} (right) surfaces all three hidden
+failures by reconciling the report against trajectory shape and host telemetry. Numbers
+verbatim from \texttt{examples/sample\_output.json}. This is \textbf{H3} made visual.}
 \label{fig:casestudy}
 \end{figure}
 
