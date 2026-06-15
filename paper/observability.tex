@@ -70,7 +70,7 @@ trajectory and (b)~an independent \emph{host} ground truth. On a frozen, held-ou
 faithful self-report baseline detects \textbf{0\%} of both classes, \emph{measured} not assumed,
 while \textsc{WatchTower} detects silent failures at $0.86$ recall ($0.07$ FP) and cross-layer
 discrepancies at $1.00$ ($0.00$ FP). We confirm the mechanism on \textbf{real, emergent
-traffic} from an LLM agent whose behavior is captured through an egress proxy ($n{=}120$;
+traffic} from an LLM agent whose behavior is captured through an egress proxy ($n{=}300$;
 recall $1.00$, FP $0.00$), and we map the detection envelope---including where detection falls
 off. This paper documents a proof-of-concept artifact released for reproduction and extension;
 \textsc{WatchTower} observes and attributes but does not enforce (a co-designed enforcement
@@ -202,8 +202,8 @@ trace iff the agent's own trace contains an explicit error span---the faithful u
 monitor that consumes only the self-report. Its $0.00$ recall on both classes is therefore a
 \emph{measured} result on identical data, not an assumption. All numbers are reproducible from the released artifacts: the synthetic corpus
 is \texttt{eval/corpus/traces\_v0.1.jsonl} (results \texttt{eval/results/traces\_v0.1\_test.json});
-the real-LLM corpus \texttt{eval/corpus/captured\_llm\_v0.1.jsonl}
-(\texttt{eval/results/captured\_llm\_test.json}); the envelope sweep
+the real-LLM corpus \texttt{eval/corpus/captured\_llm\_v0.2.jsonl}
+(\texttt{eval/results/captured\_llm\_v0.2\_test.json}); the envelope sweep
 \texttt{eval/results/sweep\_v0.1.json}.
 
 \begin{table}[t]
@@ -334,7 +334,7 @@ of the zero-FP regime, on a smooth stretch---the threshold is not hand-fit.}
 \end{figure}
 
 \begin{table}[t]
-\caption{Near-real-world: real LLM agent, emergent traffic ($n{=}120$, 40/class).}
+\caption{Near-real-world: real LLM agent, emergent traffic ($n{=}300$, 100/class).}
 \label{tab:llm}
 \centering\footnotesize
 \begin{tabular}{lcccc}
@@ -439,8 +439,7 @@ structural \emph{baseline gap}, confirmed on real LLM-agent traffic. Absolute nu
 on production traffic.
 \item \textbf{SC3 without kernel telemetry} validates HTTP egress only (proxy); raw-socket, DNS,
 and proxy-bypass require an eBPF/Sysmon collector (a bridge is implemented and unit-tested).
-\item \textbf{Captured scale.} The real-agent corpus is $120$ traces---ample to confirm the
-mechanism, modest for headline claims; the harness scales with a parameter.
+\item \textbf{Captured scale.} The real-agent corpus is $300$ traces---a solid near-real-world confirmation; the harness scales with a parameter.
 \item \textbf{LLM judge is fallible}---it is the last, sampled verdict stage by design;
 deterministic stages are authoritative.
 \end{itemize}
@@ -457,8 +456,9 @@ All code, frozen corpora, results, and this paper are released at
 Table~\ref{tab:synth}), \texttt{python -m eval.sweep} (operating envelope, Table~\ref{tab:env}
 and Fig.~\ref{fig:env}), and \texttt{make capture-tier1-llm} (real LLM-driven capture,
 Table~\ref{tab:llm}). Data: \texttt{eval/corpus/traces\_v0.1.jsonl} ($n{=}380$) and
-\texttt{eval/corpus/captured\_llm\_v0.1.jsonl} ($n{=}120$); per-run metrics in
-\texttt{eval/results/*.json}; end-to-end demo output in \texttt{examples/sample\_output.json};
+\texttt{eval/corpus/captured\_llm\_v0.2.jsonl} ($n{=}300$; the prior frozen run
+\texttt{captured\_llm\_v0.1.jsonl}, $n{=}120$, is also preserved); per-run metrics in
+\texttt{eval/results/captured\_llm\_v0.2\_test.json} and \texttt{eval/results/*.json}; end-to-end demo output in \texttt{examples/sample\_output.json};
 methodology in \texttt{docs/TESTING.md} and \texttt{docs/REAL\_TRAFFIC\_VALIDATION.md}. The
 companion enforcement system is at \url{https://github.com/beejak/agentwatch-firewall}.
 
