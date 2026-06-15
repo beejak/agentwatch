@@ -18,12 +18,16 @@ class SilentFailureResult(BaseModel):
 EXPECTED_COST_PER_SPAN = 0.000045  # $0.000045 per span (~100 in, 50 out @ $0.000003/token)
 RETRY_REPEAT_THRESHOLD = 3
 MIN_SPANS_FOR_LOOP = 10
+KNOWN_DETECTORS = {"loop", "cost", "entropy"}
 
 
-async def detect_silent_failure(trace_id: str, spans: list) -> SilentFailureResult:
+async def detect_silent_failure(trace_id: str, spans: list,
+                                enabled: set[str] | None = None) -> SilentFailureResult:
     """
     Detect silent failure patterns in a trace.
     Patterns: infinite_retry_loop, entropy_collapse, token_burn
+    enabled: subset of KNOWN_DETECTORS ({"loop","cost","entropy"}) to run; None = all on.
+             Unknown names raise ValueError.
     """
     if not spans:
         return SilentFailureResult(
@@ -33,6 +37,11 @@ async def detect_silent_failure(trace_id: str, spans: list) -> SilentFailureResu
             cost_anomaly_ratio=1.0,
             detected=False,
         )
+
+    on = set(KNOWN_DETECTORS) if enabled is None else set(enabled)
+    unknown = on - KNOWN_DETECTORS
+    if unknown:
+        raise ValueError(f"unknown detector name(s): {sorted(unknown)}; valid: {sorted(KNOWN_DETECTORS)}")
 
     def _get(s, key, default=None):
         return s.get(key, default) if isinstance(s, dict) else getattr(s, key, default)
@@ -51,7 +60,8 @@ async def detect_silent_failure(trace_id: str, spans: list) -> SilentFailureResu
 
     error_count = sum(1 for s in spans if _get(s, "status", "") == "error")
 
-    if (len(spans) >= MIN_SPANS_FOR_LOOP and
+    if ("loop" in on and
+            len(spans) >= MIN_SPANS_FOR_LOOP and
             repeat_count >= RETRY_REPEAT_THRESHOLD and
             error_count == 0):
         return SilentFailureResult(
@@ -66,7 +76,7 @@ async def detect_silent_failure(trace_id: str, spans: list) -> SilentFailureResu
         )
 
     # Pattern 2: Token burn (cost >> expected with OK status)
-    if total_cost > 0.10 and error_count == 0:
+    if "cost" in on and total_cost > 0.10 and error_count == 0:
         return SilentFailureResult(
             trace_id=trace_id,
             pattern="token_burn",
@@ -77,7 +87,7 @@ async def detect_silent_failure(trace_id: str, spans: list) -> SilentFailureResu
 
     # Pattern 3: Entropy collapse (very low diversity in actions)
     actions = Counter(_get(s, "action", "") for s in spans)
-    if len(spans) > 50 and len(actions) == 1:
+    if "entropy" in on and len(spans) > 50 and len(actions) == 1:
         return SilentFailureResult(
             trace_id=trace_id,
             pattern="entropy_collapse",

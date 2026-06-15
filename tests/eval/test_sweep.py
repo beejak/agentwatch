@@ -1,5 +1,6 @@
 """Operating-envelope regression tests — lock the documented detection boundaries."""
-from eval.sweep import sc2_loop_curve, sc2_cost_curve, sc3_delta_curve, sc1_attribution
+import pytest
+from eval.sweep import sc2_loop_curve, sc2_cost_curve, sc3_delta_curve, sc1_attribution, sc2_threshold_roc
 
 
 async def test_sc2_loop_threshold_at_10():
@@ -26,3 +27,17 @@ async def test_sc1_attribution_first_error_limitation():
     cases = {c["scenario"]: c for c in res["cases"]}
     assert cases["single_error"]["attributed"] == "worker-b"          # correct on single error
     assert cases["cascade_root_not_first"]["attributed"] == "worker-c"  # first error, NOT root
+
+
+@pytest.mark.asyncio
+async def test_sc2_threshold_roc_is_monotone_and_bounded():
+    roc = await sc2_threshold_roc()
+    assert len(roc) >= 5
+    for pt in roc:
+        assert 0.0 <= pt["recall"] <= 1.0
+        assert 0.0 <= pt["fpr"] <= 1.0
+        assert "loop_threshold" in pt
+    # looser loop threshold (smaller MIN_SPANS) never reduces recall
+    by_thr = sorted(roc, key=lambda p: p["loop_threshold"])
+    recalls = [p["recall"] for p in by_thr]
+    assert all(a >= b for a, b in zip(recalls, recalls[1:]))

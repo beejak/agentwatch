@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from eval.harness import load_corpus, run_eval
+from eval.harness import load_corpus, run_ablation, run_eval
+from watchtower.analyst.silent import detect_silent_failure
 
 CORPUS = Path("eval/corpus/traces_v0.1.jsonl")
 
@@ -49,3 +50,53 @@ async def test_H3_self_report_blind_and_watchtower_better():
     # WatchTower strictly better than the blind baseline on both surfaces
     assert sc2["watchtower"]["recall"] > sc2["self_report_B1"]["recall"]
     assert sc3["watchtower"]["recall"] > sc3["self_report_B1"]["recall"]
+
+
+@pytest.mark.asyncio
+async def test_ablation_disables_loop_detector():
+    # 12 identical "ok" spans = an infinite_retry_loop the full detector catches.
+    spans = [{"trace_id": "t", "action": "model_inference", "status": "ok",
+              "summary": "retry fetch(status=pending)", "cost": 0.00005} for _ in range(12)]
+    # full detector fires
+    assert (await detect_silent_failure("t", spans)).detected is True
+    # with the loop detector disabled, this trace is no longer caught
+    res = await detect_silent_failure("t", spans, enabled={"cost", "entropy"})
+    assert res.detected is False
+
+
+@pytest.mark.asyncio
+async def test_ablation_explicit_full_set_matches_default():
+    spans = [{"trace_id": "t", "action": "model_inference", "status": "ok",
+              "summary": "retry fetch(status=pending)", "cost": 0.00005} for _ in range(12)]
+    default = await detect_silent_failure("t", spans)
+    explicit = await detect_silent_failure("t", spans, enabled={"loop", "cost", "entropy"})
+    assert default.detected == explicit.detected is True
+
+
+@pytest.mark.asyncio
+async def test_ablation_disables_cost_detector():
+    # 5 distinct spans, no loop/entropy, total cost > $0.10, no errors → token_burn only
+    spans = [{"trace_id": "t", "action": f"act{i}", "status": "ok",
+              "summary": f"step {i}", "cost": 0.05} for i in range(5)]
+    assert (await detect_silent_failure("t", spans)).detected is True
+    res = await detect_silent_failure("t", spans, enabled={"loop", "entropy"})
+    assert res.detected is False
+
+
+@pytest.mark.asyncio
+async def test_ablation_unknown_key_raises():
+    spans = [{"trace_id": "t", "action": "a", "status": "ok", "summary": "s", "cost": 0.0}]
+    with pytest.raises(ValueError):
+        await detect_silent_failure("t", spans, enabled={"looop"})
+
+
+@pytest.mark.asyncio
+async def test_run_ablation_reports_each_detector_removed():
+    res = await run_ablation(split="test")
+    assert "full" in res["variants"]
+    for removed in ("no_loop", "no_cost", "no_entropy"):
+        assert removed in res["variants"]
+        assert 0.0 <= res["variants"][removed]["recall"] <= 1.0
+    full_r = res["variants"]["full"]["recall"]
+    for removed in ("no_loop", "no_cost", "no_entropy"):
+        assert res["variants"][removed]["recall"] <= full_r + 1e-9

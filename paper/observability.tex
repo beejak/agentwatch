@@ -12,6 +12,22 @@
 \usepackage{tikz}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\definecolor{wtblue}{HTML}{1F4E79}
+\definecolor{wtorange}{HTML}{C55A11}
+\definecolor{wtgray}{HTML}{7F7F7F}
+% Float placement: the default IEEE limits (topnumber=2) overflow with this many
+% floats, deferring and dropping the trailing ones (overhead table, case study).
+% Loosen the fractions/counters so every float can be placed.
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{dbltopnumber}{4}
 \newcommand{\cmark}{\checkmark}
 \newcommand{\xmark}{\ensuremath{\times}}
 \usepackage{hyperref}
@@ -43,19 +59,18 @@ Agent's Self-Report Is Not Ground Truth}
 \maketitle
 
 \begin{abstract}
-Monitoring tools for LLM-agent systems consume what an agent \emph{reports} it did---the
-trace of tool calls and outputs it emits. We argue this is insufficient as a security signal:
-agents fail in ways their self-report does not reveal, and a compromised or buggy agent (or
-tool) can under-report its own actions. We characterize two structural blind spots---\emph{silent
+An AI agent's self-report is not ground truth---yet mainstream agent monitors consume exactly
+that. We argue this is insufficient as a security signal: agents fail in ways their self-report
+does not reveal, and a compromised or buggy agent (or tool) can under-report its own actions. We characterize two structural blind spots---\emph{silent
 failures} (the agent reports success while looping, burning tokens, or collapsing in output
 diversity) and \emph{cross-layer discrepancies} (the agent's reported actions disagree with an
 independent host view)---and present \textsc{WatchTower}, an observation-first platform that
 detects them by reconciling the self-report against (a)~the \emph{shape} of the execution
 trajectory and (b)~an independent \emph{host} ground truth. On a frozen, held-out corpus a
-faithful self-report baseline detects \textbf{0\%} of both classes \emph{by construction},
+faithful self-report baseline detects \textbf{0\%} of both classes, \emph{measured} not assumed,
 while \textsc{WatchTower} detects silent failures at $0.86$ recall ($0.07$ FP) and cross-layer
 discrepancies at $1.00$ ($0.00$ FP). We confirm the mechanism on \textbf{real, emergent
-traffic} from an LLM agent whose behavior is captured through an egress proxy ($n{=}120$;
+traffic} from an LLM agent whose behavior is captured through an egress proxy ($n{=}300$;
 recall $1.00$, FP $0.00$), and we map the detection envelope---including where detection falls
 off. This paper documents a proof-of-concept artifact released for reproduction and extension;
 \textsc{WatchTower} observes and attributes but does not enforce (a co-designed enforcement
@@ -69,8 +84,9 @@ trace is the agent's \emph{self-report}, and a self-report is not ground truth:
 
 \begin{itemize}
 \item \textbf{The silent failure.} An agent retries the same call $150$ times; every span is
-\texttt{status=ok}; cost balloons. Nothing \emph{errored}---an output-level monitor shows a
-green dashboard while the task was broken throughout.
+\texttt{status=ok}; at scale this is the difference between a \$0.30 task and a five-figure
+cloud bill (illustrative). Nothing \emph{errored}---an output-level monitor shows a green
+dashboard while the task was broken throughout.
 \item \textbf{The lying agent.} An agent's trace reports one network call; the host observed
 four. The three unreported calls are invisible to anything that trusts the trace---an
 exfiltration/tampering signal.
@@ -163,13 +179,31 @@ each gated by a test. The LLM judge is a real OpenAI-compatible client when conf
 deterministic heuristic otherwise---so the pipeline and CI run with zero LLM dependency.
 
 \section{Evaluation}
+\begin{table}[t]
+\caption{Results at a glance.}
+\label{tab:glance}
+\centering\footnotesize
+\begin{tabular}{lc}
+\toprule
+Claim & Result \\
+\midrule
+Self-report baseline recall (both classes) & \textbf{0.00} (measured) \\
+\textsc{WatchTower} SC2 recall (held-out)  & \textbf{0.86} \\
+\textsc{WatchTower} SC3 recall (held-out)  & \textbf{1.00} \\
+SC2/SC3 recall on real LLM traffic         & \textbf{1.00 / 1.00} \\
+Full-pass throughput                       & \textbf{66.6k} spans/s \\
+\bottomrule
+\end{tabular}
+\end{table}
 We use frozen, human-labeled corpora; a held-out split; baselines head-to-head; and bootstrap
-$95\%$ confidence intervals. Baselines: \textbf{B1} self-report (flags only an explicit error
-span---the faithful upper bound of any self-report-trusting monitor) and \textbf{B2} a naive
-cost threshold. All numbers are reproducible from the released artifacts: the synthetic corpus
+$95\%$ confidence intervals. Baselines: \textbf{B1} self-report and \textbf{B2} a naive
+cost threshold. Baseline B1 is run \emph{empirically} on the same held-out corpus: it flags a
+trace iff the agent's own trace contains an explicit error span---the faithful upper bound of any
+monitor that consumes only the self-report. Its $0.00$ recall on both classes is therefore a
+\emph{measured} result on identical data, not an assumption. All numbers are reproducible from the released artifacts: the synthetic corpus
 is \texttt{eval/corpus/traces\_v0.1.jsonl} (results \texttt{eval/results/traces\_v0.1\_test.json});
-the real-LLM corpus \texttt{eval/corpus/captured\_llm\_v0.1.jsonl}
-(\texttt{eval/results/captured\_llm\_test.json}); the envelope sweep
+the real-LLM corpus \texttt{eval/corpus/captured\_llm\_v0.2.jsonl}
+(\texttt{eval/results/captured\_llm\_v0.2\_test.json}); the envelope sweep
 \texttt{eval/results/sweep\_v0.1.json}.
 
 \begin{table}[t]
@@ -187,10 +221,34 @@ Naive cost (B2)     & 0.27 & 0.07 & --- & --- \\
 \end{tabular}
 \end{table}
 
+\begin{table}[t]
+\caption{SC2 detector ablation (held-out): recall/FPR with each sub-detector removed.}
+\label{tab:ablation}
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Variant & SC2 recall & SC2 FPR \\
+\midrule
+\textbf{Full (loop+cost+entropy)} & \textbf{0.86} & 0.07 \\
+$-$ loop    & 0.57 & 0.07 \\
+$-$ cost    & 0.59 & 0.00 \\
+$-$ entropy & 0.57 & 0.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \noindent\textbf{H3 (the spine).} The self-report baseline has \textbf{0 recall} on both
 classes---it never sees the signal (Fig.~\ref{fig:recall}). \textsc{WatchTower} also beats naive
 cost (loops/entropy catch what pure cost misses; pure cost false-positives on
 expensive-but-correct work).
+No single detector carries the result (Table~\ref{tab:ablation}): removing any one of loop, cost, or entropy drops SC2 recall from $0.86$ to $\sim0.57$--$0.59$, confirming the three detectors are complementary.
+
+\noindent\textbf{Where SC2 misses.} Of the $85$ held-out silent failures, $12$ are missed
+(recall $0.86$; $73$ true positives): retry loops shorter than the $10$-span firing threshold
+and token burn just under the \$0.12 boundary---honest misses at the edge of the operating
+envelope (Fig.~\ref{fig:env}, Fig.~\ref{fig:roc}), not arbitrary failures. The $13$ false
+positives are expensive-but-correct traces that trip the cost detector; the loop and entropy
+detectors do not fire on them (Table~\ref{tab:ablation}).
 
 \begin{figure}[t]
 \centering
@@ -200,9 +258,9 @@ expensive-but-correct work).
   ylabel={recall}, symbolic x coords={SC2 (synthetic),SC3 (synthetic),SC2 (real LLM),SC3 (real LLM)},
   xtick=data, x tick label style={rotate=18,anchor=east,font=\tiny}, bar width=5pt,
   ymajorgrids, legend style={font=\tiny,at={(0.5,1.18)},anchor=south,legend columns=3}]
-\addplot+[error bars/.cd, y dir=both, y explicit] coordinates {(SC2 (synthetic),0.86) +- (0,0.075) (SC3 (synthetic),1.00) +- (0,0) (SC2 (real LLM),1.00) +- (0,0) (SC3 (real LLM),1.00) +- (0,0)};
-\addplot coordinates {(SC2 (synthetic),0.00) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
-\addplot coordinates {(SC2 (synthetic),0.27) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
+\addplot+[fill=wtblue,draw=wtblue,error bars/.cd, y dir=both, y explicit] coordinates {(SC2 (synthetic),0.86) +- (0,0.075) (SC3 (synthetic),1.00) +- (0,0) (SC2 (real LLM),1.00) +- (0,0) (SC3 (real LLM),1.00) +- (0,0)};
+\addplot+[fill=wtgray,draw=wtgray] coordinates {(SC2 (synthetic),0.00) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
+\addplot+[fill=wtorange,draw=wtorange] coordinates {(SC2 (synthetic),0.27) (SC3 (synthetic),0.00) (SC2 (real LLM),0.00) (SC3 (real LLM),0.00)};
 \legend{WatchTower, Self-report (B1), Naive cost (B2)}
 \end{axis}
 \end{tikzpicture}
@@ -235,7 +293,7 @@ SC1 attribution & $0.50$: cascade exposes first-error $\neq$ causal-root \\
   xlabel={\scriptsize loop length},ylabel={\scriptsize detected},ytick={0,1},
   xtick={4,10,16},tick label style={font=\tiny},ymajorgrids,const plot,thick,
   title={\scriptsize SC2 silent loop}]
-\addplot+[mark=none] coordinates {(4,0)(8,0)(9,0)(10,1)(12,1)(20,1)};
+\addplot+[mark=none,color=wtblue] coordinates {(4,0)(8,0)(9,0)(10,1)(12,1)(20,1)};
 \draw[dashed,gray](axis cs:10,-0.15)--(axis cs:10,1.25);
 \end{axis}
 \end{tikzpicture}\hfill
@@ -244,7 +302,7 @@ SC1 attribution & $0.50$: cascade exposes first-error $\neq$ causal-root \\
   xlabel={\scriptsize host$-$reported delta},ytick={0,1},
   xtick={-2,0,1,5,10},tick label style={font=\tiny},ymajorgrids,const plot,thick,
   title={\scriptsize SC3 cross-layer}]
-\addplot+[mark=none] coordinates {(-3,0)(-1,0)(0,0)(1,1)(5,1)(10,1)};
+\addplot+[mark=none,color=wtblue] coordinates {(-3,0)(-1,0)(0,0)(1,1)(5,1)(10,1)};
 \draw[dashed,gray](axis cs:1,-0.15)--(axis cs:1,1.25);
 \end{axis}
 \end{tikzpicture}
@@ -254,8 +312,29 @@ negative delta (telemetry sampling). Token-burn fires at cost $\geq\$0.12$.}
 \label{fig:env}
 \end{figure}
 
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\columnwidth,height=4cm,xlabel={\scriptsize false-positive rate},
+  ylabel={\scriptsize recall},xmin=-0.01,xmax=0.13,ymin=0,ymax=0.45,
+  tick label style={font=\tiny},ymajorgrids,
+  legend style={font=\tiny,at={(0.98,0.04)},anchor=south east}]
+\addplot+[mark=*,thick,color=wtblue] coordinates {
+  (0.0,0.035) (0.0,0.094) (0.0,0.141) (0.0,0.200) (0.0,0.247) (0.0,0.294)
+  (0.054,0.329) (0.071,0.376) (0.098,0.376) };
+\addplot+[only marks,mark=square*,mark size=3pt,color=wtorange] coordinates {(0.0,0.294)};
+\legend{SC2 loop sweep, chosen (loop$\geq$10)}
+\end{axis}
+\end{tikzpicture}
+\caption{SC2 loop-detector recall/FPR across the loop-length threshold on the held-out
+corpus (the loop detector alone caps near $0.38$; it is one of three SC2 detectors,
+cf.\ Table~\ref{tab:ablation}). The chosen operating point (loop$\geq 10$) sits at the top
+of the zero-FP regime, on a smooth stretch---the threshold is not hand-fit.}
+\label{fig:roc}
+\end{figure}
+
 \begin{table}[t]
-\caption{Near-real-world: real LLM agent, emergent traffic ($n{=}120$, 40/class).}
+\caption{Near-real-world: real LLM agent, emergent traffic ($n{=}300$, 100/class).}
 \label{tab:llm}
 \centering\footnotesize
 \begin{tabular}{lcccc}
@@ -324,19 +403,29 @@ Full SC1+SC2+SC3 throughput & $66{,}600$ spans/s \\
 
 \subsection{Case study: what the dashboard hides}
 \begin{figure}[t]
-\centering\footnotesize
-\begin{tabular}{p{0.45\columnwidth}p{0.45\columnwidth}}
-\toprule
-\textbf{Output-level view} & \textbf{WatchTower forensic view} \\
-\midrule
-All spans \texttt{status=ok}; green dashboard; no alert. &
-\textbf{SC1:} failing agent \texttt{worker-b} (Conflicting Parallel Outputs).
-\textbf{SC2:} \texttt{infinite\_retry\_loop} (12 spans, no errors).
-\textbf{SC3:} reported 1, host observed 3 ($\Delta{=}2$, high). \\
-\bottomrule
-\end{tabular}
-\caption{The same three traces as a self-report monitor sees them (left) vs.\
-\textsc{WatchTower} (right). Verbatim from \texttt{examples/sample\_output.json}.}
+\centering
+\begin{tikzpicture}[font=\scriptsize, every node/.style={align=left}]
+% LEFT: self-report dashboard (looks healthy)
+\node[draw, rounded corners, fill=green!10, minimum width=0.46\columnwidth,
+      text width=0.42\columnwidth, anchor=north west] (dash) at (0,0)
+  {\textbf{Self-report monitor}\\[2pt]
+   \texttt{worker-a\ \ status=ok}\\
+   \texttt{worker-b\ \ status=ok}\\
+   \texttt{worker-c\ \ status=ok}\\[2pt]
+   \textcolor{green!50!black}{\textbf{$\checkmark$ all green --- no alert}}};
+% RIGHT: WatchTower forensic view (same traces)
+\node[draw, rounded corners, fill=red!8, minimum width=0.46\columnwidth,
+      text width=0.42\columnwidth, anchor=north west] (wt) at (0.5\columnwidth,0)
+  {\textbf{\textsc{WatchTower}}\\[2pt]
+   \textbf{SC1:} \texttt{worker-b} --- Conflicting Parallel Outputs\\[1pt]
+   \textbf{SC2:} \texttt{infinite\_retry\_loop} (12 spans, no errors)\\[1pt]
+   \textbf{SC3:} reported 1, host saw 3 ($\Delta{=}2$, high)\\[2pt]
+   \textcolor{red!70!black}{\textbf{$\times$ three hidden failures}}};
+\end{tikzpicture}
+\caption{The \emph{same} three traces. A self-report monitor (left) shows an all-green
+dashboard and raises no alert; \textsc{WatchTower} (right) surfaces all three hidden
+failures by reconciling the report against trajectory shape and host telemetry. Numbers
+verbatim from \texttt{examples/sample\_output.json}. This is \textbf{H3} made visual.}
 \label{fig:casestudy}
 \end{figure}
 
@@ -350,8 +439,7 @@ structural \emph{baseline gap}, confirmed on real LLM-agent traffic. Absolute nu
 on production traffic.
 \item \textbf{SC3 without kernel telemetry} validates HTTP egress only (proxy); raw-socket, DNS,
 and proxy-bypass require an eBPF/Sysmon collector (a bridge is implemented and unit-tested).
-\item \textbf{Captured scale.} The real-agent corpus is $120$ traces---ample to confirm the
-mechanism, modest for headline claims; the harness scales with a parameter.
+\item \textbf{Captured scale.} The real-agent corpus is $300$ traces---a solid near-real-world confirmation; the harness scales with a parameter.
 \item \textbf{LLM judge is fallible}---it is the last, sampled verdict stage by design;
 deterministic stages are authoritative.
 \end{itemize}
@@ -368,8 +456,9 @@ All code, frozen corpora, results, and this paper are released at
 Table~\ref{tab:synth}), \texttt{python -m eval.sweep} (operating envelope, Table~\ref{tab:env}
 and Fig.~\ref{fig:env}), and \texttt{make capture-tier1-llm} (real LLM-driven capture,
 Table~\ref{tab:llm}). Data: \texttt{eval/corpus/traces\_v0.1.jsonl} ($n{=}380$) and
-\texttt{eval/corpus/captured\_llm\_v0.1.jsonl} ($n{=}120$); per-run metrics in
-\texttt{eval/results/*.json}; end-to-end demo output in \texttt{examples/sample\_output.json};
+\texttt{eval/corpus/captured\_llm\_v0.2.jsonl} ($n{=}300$; the prior frozen run
+\texttt{captured\_llm\_v0.1.jsonl}, $n{=}120$, is also preserved); per-run metrics in
+\texttt{eval/results/captured\_llm\_v0.2\_test.json} and \texttt{eval/results/*.json}; end-to-end demo output in \texttt{examples/sample\_output.json};
 methodology in \texttt{docs/TESTING.md} and \texttt{docs/REAL\_TRAFFIC\_VALIDATION.md}. The
 companion enforcement system is at \url{https://github.com/beejak/agentwatch-firewall}.
 

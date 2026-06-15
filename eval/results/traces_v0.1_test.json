@@ -6,7 +6,7 @@
   "n_cross": 84,
   "n_benign": 100,
   "bootstrap_B": 2000,
-  "generated_at": "2026-06-09T09:43:32Z",
+  "generated_at": "2026-06-15T04:31:49Z",
   "panels": {
     "SC2_silent_failure": {
       "watchtower": {

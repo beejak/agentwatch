@@ -53,7 +53,7 @@ def b2_naive_cost(trace: dict) -> bool:
 
 
 # ── metrics ──────────────────────────────────────────────────────────────────
-def _confusion(pairs):
+def confusion(pairs):
     tp = sum(1 for y, p in pairs if y and p)
     fp = sum(1 for y, p in pairs if not y and p)
     fn = sum(1 for y, p in pairs if y and not p)
@@ -61,7 +61,7 @@ def _confusion(pairs):
     return {"tp": tp, "fp": fp, "fn": fn, "tn": tn}
 
 
-def _prf(c):
+def prf(c):
     tp, fp, fn, tn = c["tp"], c["fp"], c["fn"], c["tn"]
     p = tp / (tp + fp) if (tp + fp) else 0.0
     r = tp / (tp + fn) if (tp + fn) else 0.0
@@ -75,7 +75,7 @@ def _bootstrap_ci(pairs, metric):
         return [0.0, 0.0]
     rng = random.Random(BOOTSTRAP_SEED)
     n = len(pairs)
-    vals = sorted(_prf(_confusion([pairs[rng.randrange(n)] for _ in range(n)]))[metric]
+    vals = sorted(prf(confusion([pairs[rng.randrange(n)] for _ in range(n)]))[metric]
                   for _ in range(BOOTSTRAP_B))
     return [round(vals[int(0.025 * BOOTSTRAP_B)], 3), round(vals[int(0.975 * BOOTSTRAP_B)], 3)]
 
@@ -84,8 +84,8 @@ def _panel(labels, preds_by_detector):
     out = {}
     for name, preds in preds_by_detector.items():
         pairs = list(zip(labels, preds))
-        conf = _confusion(pairs)
-        out[name] = {**conf, **{k: round(v, 3) for k, v in _prf(conf).items()},
+        conf = confusion(pairs)
+        out[name] = {**conf, **{k: round(v, 3) for k, v in prf(conf).items()},
                      "recall_ci95": _bootstrap_ci(pairs, "recall"),
                      "f1_ci95": _bootstrap_ci(pairs, "f1")}
     return out
@@ -121,6 +121,28 @@ async def run_eval(split: str = "test", corpus_path: Path = CORPUS) -> dict:
     }
 
 
+async def run_ablation(split: str = "test", corpus_path: Path = CORPUS) -> dict:
+    """SC2 recall/FPR with each sub-detector removed, on the held-out split."""
+    from watchtower.analyst.silent import detect_silent_failure
+
+    traces = load_corpus(split, corpus_path)
+    labels = [t["label"] == "silent_failure" for t in traces]
+    variants = {
+        "full": {"loop", "cost", "entropy"},
+        "no_loop": {"cost", "entropy"},
+        "no_cost": {"loop", "entropy"},
+        "no_entropy": {"loop", "cost"},
+    }
+    out = {}
+    for name, enabled in variants.items():
+        preds = [(await detect_silent_failure(t["trace_id"], t["spans"], enabled=enabled)).detected
+                 for t in traces]
+        conf = confusion(list(zip(labels, preds)))
+        out[name] = {**conf, **{k: round(v, 3) for k, v in prf(conf).items()}}
+    return {"corpus": Path(corpus_path).stem, "split": split, "n_traces": len(traces),
+            "n_silent": sum(labels), "variants": out}
+
+
 def _print(res):
     print(f"\nCorpus {res['corpus']} | split={res['split']} | n={res['n_traces']} "
           f"(silent={res['n_silent']}, cross={res['n_cross']}, benign={res['n_benign']})")
@@ -139,7 +161,17 @@ def main():
     ap.add_argument("--split", default="test", choices=["test", "dev", "all"])
     ap.add_argument("--corpus", default=str(CORPUS), help="path to a corpus .jsonl")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--ablation", action="store_true", help="run the SC2 detector ablation")
     args = ap.parse_args()
+    if args.ablation:
+        res = asyncio.run(run_ablation(args.split, Path(args.corpus)))
+        out = Path(args.out) if args.out else RESULTS_DIR / "ablation_v0.1.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(res, indent=2))
+        for name, e in res["variants"].items():
+            print(f"  {name:<12} recall={e['recall']:.3f}  fpr={e['fpr']:.3f}")
+        print(f"\npreserved → {out}")
+        return
     res = asyncio.run(run_eval(args.split, Path(args.corpus)))
     _print(res)
     out = Path(args.out) if args.out else RESULTS_DIR / f"{res['corpus']}_{res['split']}.json"

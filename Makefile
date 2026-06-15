@@ -82,6 +82,10 @@ clean:
 eval:
 	.venv/bin/python -m eval.harness --split test
 
+## SC2 detector ablation (recall/FPR with each sub-detector removed)
+ablation:
+	.venv/bin/python -m eval.harness --ablation --split test
+
 ## Overhead / practicality benchmark (per-detector latency + throughput)
 overhead:
 	.venv/bin/python -m eval.overhead

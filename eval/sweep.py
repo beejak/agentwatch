@@ -22,6 +22,8 @@ from pathlib import Path
 from watchtower.analyst.silent import detect_silent_failure
 from watchtower.analyst.cross import check_cross_layer
 from watchtower.analyst.attribution import attribute_failure
+import watchtower.analyst.silent as silent_mod
+from eval.harness import load_corpus, confusion, prf
 
 RESULTS = Path(__file__).parent / "results" / "sweep_v0.1.json"
 
@@ -103,12 +105,33 @@ async def sc1_attribution():
     return {"accuracy": round(acc, 3), "cases": cases}
 
 
+async def sc2_threshold_roc():
+    """SC2 loop-detector recall/FPR sweep across MIN_SPANS_FOR_LOOP on the held-out corpus."""
+    traces = load_corpus("test")
+    labels = [t["label"] == "silent_failure" for t in traces]
+    rows = []
+    original = silent_mod.MIN_SPANS_FOR_LOOP
+    try:
+        for thr in range(2, 21, 2):  # coarse sweep of the loop-length threshold; maps the decision boundary
+            silent_mod.MIN_SPANS_FOR_LOOP = thr
+            preds = [(await silent_mod.detect_silent_failure(
+                        t["trace_id"], t["spans"], enabled={"loop"})).detected
+                     for t in traces]
+            m = prf(confusion(list(zip(labels, preds))))
+            rows.append({"loop_threshold": thr,
+                         "recall": round(m["recall"], 3), "fpr": round(m["fpr"], 3)})
+    finally:
+        silent_mod.MIN_SPANS_FOR_LOOP = original
+    return rows
+
+
 async def main():
     res = {
         "sc2_loop_curve": await sc2_loop_curve(),
         "sc2_cost_curve": await sc2_cost_curve(),
         "sc3_delta_curve": await sc3_delta_curve(),
         "sc1_attribution": await sc1_attribution(),
+        "sc2_threshold_roc": await sc2_threshold_roc(),
     }
     RESULTS.parent.mkdir(parents=True, exist_ok=True)
     RESULTS.write_text(json.dumps(res, indent=2))
@@ -122,6 +145,9 @@ async def main():
     print(f"SC3 cross-layer: fires at injected_delta >= {d_on}; negative delta (host<agent) never fires")
     print(f"SC1 attribution: accuracy {res['sc1_attribution']['accuracy']} "
           f"(cascade case shows first-error != causal-root limitation)")
+    chosen = next((r for r in res["sc2_threshold_roc"] if r["loop_threshold"] == silent_mod.MIN_SPANS_FOR_LOOP), None)
+    if chosen:
+        print(f"SC2 ROC @ chosen loop>=10: recall={chosen['recall']} fpr={chosen['fpr']}")
     print(f"\npreserved → {RESULTS}")
 
 
