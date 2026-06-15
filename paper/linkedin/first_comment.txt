@@ -1,0 +1,5 @@
+Paper, code, and all frozen evaluation data (held-out splits, bootstrap CIs, the baselines, and the disclosed blind spots) are here:
+
+github.com/beejak/agentwatch
+
+The paper is paper/observability.pdf; reproduce the numbers with `make eval`, `make ablation`, `python -m eval.sweep`, and `make capture-tier1-llm`.

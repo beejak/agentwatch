@@ -1,0 +1,27 @@
+% Standalone render of the WatchTower hero figure for social sharing.
+% Build:  tectonic paper/linkedin/hero_figure.tex   ->  hero_figure.pdf
+\documentclass[border=10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[font=\small, every node/.style={align=left}]
+% LEFT: self-report dashboard (looks healthy)
+\node[draw, rounded corners, fill=green!10, minimum width=62mm, minimum height=46mm,
+      text width=58mm, anchor=north west] (dash) at (0,0)
+  {\textbf{Self-report monitor}\\[4pt]
+   \texttt{worker-a\ \ status=ok}\\
+   \texttt{worker-b\ \ status=ok}\\
+   \texttt{worker-c\ \ status=ok}\\[6pt]
+   \textcolor{green!50!black}{\textbf{$\checkmark$ all green --- no alert}}};
+% RIGHT: WatchTower forensic view (same traces)
+\node[draw, rounded corners, fill=red!8, minimum width=62mm, minimum height=46mm,
+      text width=58mm, anchor=north west] (wt) at (70mm,0)
+  {\textbf{\textsc{WatchTower} --- same three traces}\\[4pt]
+   \textbf{SC1:} \texttt{worker-b}, Conflicting Parallel Outputs\\[2pt]
+   \textbf{SC2:} \texttt{infinite\_retry\_loop}, 12 spans, no errors\\[2pt]
+   \textbf{SC3:} reported 1, host saw 3 ($\Delta{=}2$)\\[6pt]
+   \textcolor{red!70!black}{\textbf{$\times$ three hidden failures}}};
+\end{tikzpicture}
+\end{document}
