@@ -121,6 +121,28 @@ async def run_eval(split: str = "test", corpus_path: Path = CORPUS) -> dict:
     }
 
 
+async def run_ablation(split: str = "test", corpus_path: Path = CORPUS) -> dict:
+    """SC2 recall/FPR with each sub-detector removed, on the held-out split."""
+    from watchtower.analyst.silent import detect_silent_failure
+
+    traces = load_corpus(split, corpus_path)
+    labels = [t["label"] == "silent_failure" for t in traces]
+    variants = {
+        "full": {"loop", "cost", "entropy"},
+        "no_loop": {"cost", "entropy"},
+        "no_cost": {"loop", "entropy"},
+        "no_entropy": {"loop", "cost"},
+    }
+    out = {}
+    for name, enabled in variants.items():
+        preds = [(await detect_silent_failure(t["trace_id"], t["spans"], enabled=enabled)).detected
+                 for t in traces]
+        conf = _confusion(list(zip(labels, preds)))
+        out[name] = {**conf, **{k: round(v, 3) for k, v in _prf(conf).items()}}
+    return {"corpus": Path(corpus_path).stem, "split": split, "n_traces": len(traces),
+            "n_silent": sum(labels), "variants": out}
+
+
 def _print(res):
     print(f"\nCorpus {res['corpus']} | split={res['split']} | n={res['n_traces']} "
           f"(silent={res['n_silent']}, cross={res['n_cross']}, benign={res['n_benign']})")
@@ -139,7 +161,16 @@ def main():
     ap.add_argument("--split", default="test", choices=["test", "dev", "all"])
     ap.add_argument("--corpus", default=str(CORPUS), help="path to a corpus .jsonl")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--ablation", action="store_true", help="run the SC2 detector ablation")
     args = ap.parse_args()
+    if args.ablation:
+        res = asyncio.run(run_ablation(args.split, Path(args.corpus)))
+        out = Path(args.out) if args.out else RESULTS_DIR / "ablation_v0.1.json"
+        out.write_text(json.dumps(res, indent=2))
+        for name, e in res["variants"].items():
+            print(f"  {name:<12} recall={e['recall']:.3f}  fpr={e['fpr']:.3f}")
+        print(f"\npreserved → {out}")
+        return
     res = asyncio.run(run_eval(args.split, Path(args.corpus)))
     _print(res)
     out = Path(args.out) if args.out else RESULTS_DIR / f"{res['corpus']}_{res['split']}.json"

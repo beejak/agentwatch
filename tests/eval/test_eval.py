@@ -88,3 +88,18 @@ async def test_ablation_unknown_key_raises():
     spans = [{"trace_id": "t", "action": "a", "status": "ok", "summary": "s", "cost": 0.0}]
     with pytest.raises(ValueError):
         await detect_silent_failure("t", spans, enabled={"looop"})
+
+
+from eval.harness import run_ablation
+
+
+@pytest.mark.asyncio
+async def test_run_ablation_reports_each_detector_removed():
+    res = await run_ablation(split="test")
+    assert "full" in res["variants"]
+    for removed in ("no_loop", "no_cost", "no_entropy"):
+        assert removed in res["variants"]
+        assert 0.0 <= res["variants"][removed]["recall"] <= 1.0
+    full_r = res["variants"]["full"]["recall"]
+    for removed in ("no_loop", "no_cost", "no_entropy"):
+        assert res["variants"][removed]["recall"] <= full_r + 1e-9
