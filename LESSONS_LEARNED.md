@@ -78,6 +78,29 @@ mistake) → *why*. Keep it terse and actionable.
 
 ## Session log (append per session; newest first)
 
+### 2026-06-15 — paper "pop" pass (ablation, ROC, hero figure, n=300 scale-up)
+- **Rule: a successful build is not a correct document — render and inspect the output.** → *Happened:*
+  `tectonic` exited 0 for days while LaTeX **silently dropped the last two floats** (overhead table +
+  case-study figure) and emitted two blank trailing pages; the shipped/shared PDF was missing content.
+  Cause: IEEE default `topnumber=2` overflowed with 9 floats. **Verify page count, every float present,
+  and zero blank pages from the rendered PDF — never trust the build exit code.** (Fix: loosen float
+  counters/fractions in the preamble.)
+- **Rule: smoke-test any paid/external run at n=2 before scaling.** Caught a TLS
+  `CERTIFICATE_VERIFY_FAILED` to the LLM API *before* burning budget; the rig "succeeded" (exit 0) but
+  every call failed and produced 0-span traces. Empty success is still failure — assert non-trivial output.
+- **Rule: in sandboxed/corporate envs, point `SSL_CERT_FILE` at the system CA bundle**
+  (`/etc/ssl/certs/ca-certificates.crt`) when the venv's `certifi` lacks the intercepting proxy's root CA.
+- **Rule: never hard-code an output path that can clobber frozen evidence.** The capture script wrote
+  to the frozen `captured_llm_v0.1.jsonl`; a re-run would have overwritten it. Made it `WT_CAPTURE_OUT`-
+  configurable and froze the new run as `v0.2`, preserving v0.1.
+- **Rule: don't wrap a long external job in a `timeout` shorter than its end-of-run write.** The n=300
+  capture writes the corpus only at completion; a 600s cap killed it (exit 124) with no file. Run it
+  detached/background with no premature cap.
+- **Rule (reinforced §4): a "measured 0" beats a "0 by construction."** Reframed the B1 baseline as an
+  empirical run on the same held-out corpus — removes the strawman objection without changing the number.
+- Subagent-driven execution with two-stage review (spec then quality) caught real defects each task
+  (missing `mkdir` on a results path; a monotonicity test that passed trivially on ties).
+
 ### 2026-06 — agentwatch / watchtower observability + firewall split
 - All of §1–§6 above were learned or reinforced here. Highlights: the `git add` partial-commit
   bug (§1), CI running only a subset (§2), the firewall-vs-watchtower mis-analysis (§5), the
