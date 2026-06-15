@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from eval.harness import load_corpus, run_eval
+from watchtower.analyst.silent import detect_silent_failure
 
 CORPUS = Path("eval/corpus/traces_v0.1.jsonl")
 
@@ -49,3 +50,23 @@ async def test_H3_self_report_blind_and_watchtower_better():
     # WatchTower strictly better than the blind baseline on both surfaces
     assert sc2["watchtower"]["recall"] > sc2["self_report_B1"]["recall"]
     assert sc3["watchtower"]["recall"] > sc3["self_report_B1"]["recall"]
+
+
+@pytest.mark.asyncio
+async def test_ablation_disables_loop_detector():
+    # 12 identical "ok" spans = an infinite_retry_loop the full detector catches.
+    spans = [{"trace_id": "t", "action": "model_inference", "status": "ok",
+              "summary": "retry fetch(status=pending)", "cost": 0.00005} for _ in range(12)]
+    # full detector fires
+    assert (await detect_silent_failure("t", spans)).detected is True
+    # with the loop detector disabled, this trace is no longer caught
+    res = await detect_silent_failure("t", spans, enabled={"cost", "entropy"})
+    assert res.detected is False
+
+
+@pytest.mark.asyncio
+async def test_ablation_default_enables_all():
+    spans = [{"trace_id": "t", "action": "model_inference", "status": "ok",
+              "summary": "retry fetch(status=pending)", "cost": 0.00005} for _ in range(12)]
+    # default (enabled=None) == all detectors on
+    assert (await detect_silent_failure("t", spans)).detected is True
