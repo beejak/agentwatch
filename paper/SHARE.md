@@ -1,6 +1,7 @@
 # Social Share Copy — WatchTower (Observation-First Forensics)
 
 Paper: `paper/observability.pdf` — *WatchTower: Observation-First Forensics for Multi-Agent AI Systems*
+**Reliable PDF download:** [releases/download/watchtower-v0.1.0/observability.pdf](https://github.com/beejak/agentwatch/releases/download/watchtower-v0.1.0/observability.pdf)
 Author: Rohit Jinsiwale
 Code + data: github.com/beejak/agentwatch
 

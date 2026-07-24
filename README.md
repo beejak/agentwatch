@@ -293,6 +293,11 @@ docs/                documentation suite
 
 ## Research paper
 
+**Paper PDF (download):**
+[observability.pdf (release watchtower-v0.1.0)](https://github.com/beejak/agentwatch/releases/download/watchtower-v0.1.0/observability.pdf)
+— use this if GitHub’s blob preview shows “Unable to render code block”
+([`paper/`](paper/README.md)).
+
 **Paper 1 — *WatchTower: Observation-First Forensics for Multi-Agent AI Systems*** (Rohit
 Jinsiwale) lives in [`paper/observability.pdf`](paper/observability.pdf). Its thesis: *an
 agent's self-report is not ground truth.* It is evaluated entirely on the frozen corpora and

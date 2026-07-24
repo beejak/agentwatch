@@ -5,6 +5,9 @@
 reproducible (`make test`, `make eval`, `python -m eval.sweep`, `make capture-tier1-llm`).
 Enforcement is a companion system (Paper 2, `agentwatch-firewall`).
 
+- **Current PDF:** [`observability.pdf`](observability.pdf) from [`observability.tex`](observability.tex).
+- **Reliable download:** [releases/download/watchtower-v0.1.0/observability.pdf](https://github.com/beejak/agentwatch/releases/download/watchtower-v0.1.0/observability.pdf) (GitHub blob preview may show “Unable to render code block”).
+
 ---
 
 ## Abstract
